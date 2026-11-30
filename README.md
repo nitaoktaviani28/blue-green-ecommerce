@@ -3,7 +3,7 @@
 Starter project: React frontend monolith + Node.js/Express microservices + MySQL.
 
 ## Architecture
-- `frontend`: React + Vite storefront and admin-ready UI
+- `frontend`: React + Vite storefront and admin-ready UI 
 - `backend/gateway`: API gateway (port 8080)
 - `backend/services/auth`: registration/login with bcrypt + JWT (port 3001)
 - `backend/services/products`: product catalog API (port 3002)
