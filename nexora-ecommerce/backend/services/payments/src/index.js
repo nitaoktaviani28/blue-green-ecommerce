@@ -1,0 +1,1 @@
+const express=require('express'),cors=require('cors');const app=express();app.use(cors());app.use(express.json());app.get('/health',(q,s)=>s.json({service:'payments',status:'starter-ready',port:3006}));app.listen(process.env.PORT||3006,()=>console.log('payments service ready'));

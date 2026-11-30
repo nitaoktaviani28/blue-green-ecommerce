@@ -1,0 +1,1 @@
+const express=require('express'),cors=require('cors');const app=express();app.use(cors());app.use(express.json());app.get('/health',(q,s)=>s.json({service:'inventory',status:'starter-ready',port:3005}));app.listen(process.env.PORT||3005,()=>console.log('inventory service ready'));

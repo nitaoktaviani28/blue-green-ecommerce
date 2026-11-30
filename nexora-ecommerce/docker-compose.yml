@@ -1,0 +1,93 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: nexora
+      MYSQL_USER: ${MYSQL_USER:-nexora}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-nexorapass}
+    ports: ["3306:3306"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-rootpassword}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  auth-service:
+    image: ${DOCKERHUB_USERNAME:-your-dockerhub-username}/nexora-auth-service:latest
+    build: ./backend/services/auth
+    environment:
+      PORT: 3001
+      DB_HOST: mysql
+      DB_USER: ${MYSQL_USER:-nexora}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-nexorapass}
+      DB_NAME: nexora
+      JWT_SECRET: ${JWT_SECRET:-local_dev_secret_change_me}
+    depends_on:
+      mysql: { condition: service_healthy }
+
+  product-service:
+    image: ${DOCKERHUB_USERNAME:-your-dockerhub-username}/nexora-product-service:latest
+    build: ./backend/services/products
+    environment:
+      PORT: 3002
+      DB_HOST: mysql
+      DB_USER: ${MYSQL_USER:-nexora}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-nexorapass}
+      DB_NAME: nexora
+    depends_on:
+      mysql: { condition: service_healthy }
+
+  order-service:
+    image: ${DOCKERHUB_USERNAME:-your-dockerhub-username}/nexora-order-service:latest
+    build: ./backend/services/orders
+    environment:
+      PORT: 3003
+      DB_HOST: mysql
+      DB_USER: ${MYSQL_USER:-nexora}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-nexorapass}
+      DB_NAME: nexora
+    depends_on:
+      mysql: { condition: service_healthy }
+
+  gateway:
+    image: ${DOCKERHUB_USERNAME:-your-dockerhub-username}/nexora-api-gateway:latest
+    build: ./backend/gateway
+    environment:
+      PORT: 8080
+      AUTH_URL: http://auth-service:3001
+      PRODUCT_URL: http://product-service:3002
+      ORDER_URL: http://order-service:3003
+    ports: ["8080:8080"]
+    depends_on: [auth-service, product-service, order-service]
+
+  cart-service:
+    image: ${DOCKERHUB_USERNAME:-your-dockerhub-username}/nexora-cart-service:latest
+    build: ./backend/services/cart
+
+  inventory-service:
+    image: ${DOCKERHUB_USERNAME:-your-dockerhub-username}/nexora-inventory-service:latest
+    build: ./backend/services/inventory
+
+  payment-service:
+    image: ${DOCKERHUB_USERNAME:-your-dockerhub-username}/nexora-payment-service:latest
+    build: ./backend/services/payments
+
+  notification-service:
+    image: ${DOCKERHUB_USERNAME:-your-dockerhub-username}/nexora-notification-service:latest
+    build: ./backend/services/notifications
+
+  frontend:
+    image: ${DOCKERHUB_USERNAME:-your-dockerhub-username}/nexora-frontend:latest
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+    ports: ["5173:80"]
+    depends_on: [gateway]
+
+volumes:
+  mysql_data:

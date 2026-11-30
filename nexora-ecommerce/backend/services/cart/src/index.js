@@ -1,0 +1,1 @@
+const express=require('express'),cors=require('cors');const app=express();app.use(cors());app.use(express.json());app.get('/health',(q,s)=>s.json({service:'cart',status:'starter-ready',port:3004}));app.listen(process.env.PORT||3004,()=>console.log('cart service ready'));

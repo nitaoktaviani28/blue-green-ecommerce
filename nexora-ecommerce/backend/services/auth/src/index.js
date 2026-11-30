@@ -1,0 +1,7 @@
+const express=require('express'), bcrypt=require('bcryptjs'), jwt=require('jsonwebtoken'), cors=require('cors');
+const db=require('./db'); const app=express(); app.use(cors()); app.use(express.json());
+const secret=process.env.JWT_SECRET||'local_dev_secret_change_me';
+app.get('/health',(req,res)=>res.json({service:'auth',status:'ok'}));
+app.post('/register',async(req,res)=>{try{const {name,email,password}=req.body;if(!name||!email||!password||password.length<8)return res.status(400).json({message:'Nama, email, dan password minimal 8 karakter wajib diisi'});const hash=await bcrypt.hash(password,12);const [r]=await db.execute('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)',[name,email.toLowerCase(),hash]);res.status(201).json({id:r.insertId,name,email:email.toLowerCase()});}catch(e){res.status(e.code==='ER_DUP_ENTRY'?409:500).json({message:e.code==='ER_DUP_ENTRY'?'Email sudah terdaftar':'Gagal membuat akun'});}});
+app.post('/login',async(req,res)=>{try{const {email,password}=req.body;const [rows]=await db.execute('SELECT id,name,email,password_hash,role FROM users WHERE email=?',[String(email||'').toLowerCase()]);if(!rows.length||!await bcrypt.compare(password||'',rows[0].password_hash))return res.status(401).json({message:'Email atau password salah'});const u=rows[0],token=jwt.sign({sub:u.id,role:u.role},secret,{expiresIn:'2h'});res.json({token,user:{id:u.id,name:u.name,email:u.email,role:u.role}});}catch(e){res.status(500).json({message:'Login gagal'});}});
+app.listen(process.env.PORT||3001,()=>console.log('Auth service ready'));
